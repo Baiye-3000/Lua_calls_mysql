@@ -181,10 +181,29 @@ echo $?    # 0 表示成功
 echo $?    # 1 参数错误
 ```
 
-### 5. 完整验收
+### 5. 完整 CRUD 验收
 
 ```bash
+# 测试 lua cli 与 crud.sh（默认）
 ./scripts/test_crud.sh
+
+# 只测 Shell 包装
+./scripts/test_crud.sh crud
+
+# 只测 Lua 子命令
+./scripts/test_crud.sh cli
+```
+
+脚本会按顺序执行并断言：
+
+```
+INSERT → SELECT → UPDATE → SELECT → DELETE → SELECT（应无记录）
+```
+
+也可直接跑 Lua 模块层测试：
+
+```bash
+lua tests/test_crud.lua
 ```
 
 ## 退出码约定

@@ -1,6 +1,8 @@
 --[[
   模块路径引导
   各入口脚本在 require 业务模块前调用 bootstrap.setup(arg[0])。
+  bootstrap.lua = 模块路径引导器：先配置 package.path，后面的 require 才能找到 lib/ 和 config/ 里的文件。
+  先配置 package.path，后面的 require 才能找到 lib/ 和 config/ 里的文件。
 ]]
 
 local M = {}

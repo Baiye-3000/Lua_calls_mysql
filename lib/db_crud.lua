@@ -23,7 +23,7 @@ function M.print_rows(rows)
         print("(无记录)")
         return
     end
-    for _, row in ipairs(rows) do
+    for _, row in ipairs(rows) do--按序号扫描结果表
         print(M.format_row(row))
     end
 end
@@ -31,29 +31,29 @@ end
 --- 查询 users 表
 function M.select_users(conn, params)
     params = params or {}
-
-    local sql = "SELECT id, name, email, created_at FROM users"
     if params.id then
         local id = tonumber(params.id)
         if not id then
             return false, "id 必须是数字"
         end
-        sql = sql .. " WHERE id = " .. id
+        sql = string.format("SELECT id, name, email, created_at FROM users WHERE id = '%d' ORDER BY id", id)
+    else
+        sql = "SELECT id, name, email, created_at FROM users ORDER BY id"
     end
-    sql = sql .. " ORDER BY id"
 
     local cursor, err = conn:execute(sql)
-    if not cursor then
+    if not cursor then--避免表不存在等极端错误导致的查询失败
         return false, err or "SELECT 执行失败"
     end
 
     local rows = {}
+    --按associative格式返回，字段名当 key，是"a"
     local row = cursor:fetch({}, "a")
-    while row do
+    while row do--按序号扫描结果表
         rows[#rows + 1] = row
         row = cursor:fetch({}, "a")
     end
-    cursor:close()
+    cursor:close()--关闭游标
 
     return true, rows
 end
@@ -61,7 +61,7 @@ end
 --- 插入一条用户记录
 function M.insert_user(conn, params)
     params = params or {}
-
+--参数必须包含 name 和 email 字段
     if not params.name or params.name == "" then
         return false, "name 不能为空"
     end
@@ -73,24 +73,24 @@ function M.insert_user(conn, params)
         "INSERT INTO users (name, email) VALUES ('%s', '%s')",
         conn:escape(params.name),
         conn:escape(params.email)
+        --escape 会处理 '、\ 等特殊字符，避免语法错误和 SQL 注入。
+        --conn:escape("O'Brien")  →  "O\\'Brien" 或 "O''Brien"
     )
-
-    local result, err = conn:execute(sql)
-    if not result then
+    local result , err = conn:execute(sql)
+    if not result then 
         return false, err or "INSERT 执行失败"
     end
     if type(result) == "number" and result <= 0 then
-        return false, "INSERT 未影响任何行"
+        return false, "INSERT 执行失败"
     end
-
-    return true, conn:getlastautoid()
+    return true, conn:getlastautoid()--返回插入的 ID
 end
 
---- 更新用户记录，支持部分更新
+-- 更新用户记录，支持部分更新
 function M.update_user(conn, params)
     params = params or {}
 
-    local id = tonumber(params.id)
+    local id = tonumber(params.id)--将 id 转换为数字
     if not id then
         return false, "缺少 id 参数或 id 不是数字"
     end

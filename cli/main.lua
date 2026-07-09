@@ -12,25 +12,26 @@
   退出码:
     0 = 成功  1 = 参数错误  2 = 连接失败  3 = SQL 执行失败
 ]]
+--
+local cli_dir = arg[0]:match("(.*)/") or "."--获取脚本bootstrap.lua所在目录
+dofile(cli_dir .. "/../lib/bootstrap.lua").setup(arg[0])--设置路径
 
-local cli_dir = arg[0]:match("(.*)/") or "."
-dofile(cli_dir .. "/../lib/bootstrap.lua").setup(arg[0])
-
-local db_connection = require("db_connection")
-local db_crud = require("db_crud")
+local db_connection = require("db_connection")--加载数据库连接模块
+local db_crud = require("db_crud")--加载数据库操作模块
 
 local EXIT = { OK = 0, ARG = 1, CONN = 2, SQL = 3 } -- 0成功 1参数错误 2连接失败 3SQL失败
 
-local VALID_ACTIONS = { select = true, insert = true, update = true, delete = true }
+local VALID_ACTIONS = { select = true, insert = true, update = true, delete = true }--有效子命令            
 
---- 输出用法说明
+--- 输出用法说明--输出用法说明
 local function print_usage()
-    io.stderr:write([[
+    io.stderr:write([[--输出用法说明
 用法:
   lua cli/main.lua select [--id N]
   lua cli/main.lua insert --name NAME --email EMAIL
   lua cli/main.lua update --id N [--name NAME] [--email EMAIL]
   lua cli/main.lua delete --id N
+以上的 lua cli/main.lua 可以平替成./crud.sh
 
 退出码: 0=成功  1=参数错误  2=连接失败  3=SQL失败
 
@@ -45,8 +46,11 @@ local function parse_args(args, start_index)
         local token = args[i]
         if token:sub(1, 2) == "--" then
             local key = token:sub(3)
+            if i + 1 > #args then--避免越界错误
+                return nil, "选项 " .. token .. " 缺少值"
+            end
             local value = args[i + 1]
-            if not value or value:sub(1, 2) == "--" then
+            if not value or value:sub(1, 2) == "--" then--避免选项缺少值
                 return nil, "选项 " .. token .. " 缺少值"
             end
             params[key] = value
@@ -66,10 +70,10 @@ local function validate_params(action, params)
         end
     elseif action == "update" then
         if not params.id then
-            return false, "update 需要 --id，且至少提供 --name 或 --email"
+            return false, "update 需要 --id,且至少提供 --name 或 --email"
         end
         if (not params.name or params.name == "") and (not params.email or params.email == "") then
-            return false, "update 需要 --id，且至少提供 --name 或 --email"
+            return false, "update 需要 --id,且至少提供 --name 或 --email"
         end
     elseif action == "delete" then
         if not params.id then
@@ -120,26 +124,24 @@ local function main()
     if action == "-h" or action == "--help" then
         print_usage()
         os.exit(EXIT.OK)
-    elseif not action then
+    elseif not action or #action == 0 then
         io.stderr:write("缺少子命令\n")
         print_usage()
         os.exit(EXIT.ARG)
-    end
-
-    if not VALID_ACTIONS[action] then
+    elseif not VALID_ACTIONS[action] then
         io.stderr:write("错误: 未知子命令 '" .. action .. "'\n")
         print_usage()
         os.exit(EXIT.ARG)
     end
 
-    local params, parse_err = parse_args(arg, 2)
+    local params, parse_err = parse_args(arg, 2)--解析参数
     if not params then
         io.stderr:write("错误: " .. parse_err .. "\n")
         print_usage()
         os.exit(EXIT.ARG)
     end
 
-    local valid, validate_err = validate_params(action, params)
+    local valid, validate_err = validate_params(action, params)--验证参数是否符合要求
     if not valid then
         io.stderr:write("错误: " .. validate_err .. "\n")
         print_usage()

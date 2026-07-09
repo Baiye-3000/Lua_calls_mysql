@@ -3,19 +3,20 @@
   使用 luasql.mysql 建立与 MySQL 的连接，并提供安全关闭资源的辅助函数。
 ]]
 
-local luasql = require("luasql.mysql")
-local config = require("config")
+local luasql = require("luasql.mysql")--加载MySQL模块
+local config = require("config")--加载配置
+-- 找到并执行 config/config.lua，把文件末尾 return 的表存到 config 里。
 
-local M = {}
+local M = {}--创建模块对象
 
 --- 创建 MySQL 环境对象与连接
 function M.connect()
-    local env = luasql.mysql()
+    local env = luasql.mysql()--创建MySQL环境对象
     if not env then
-        return nil, nil, "无法创建 luasql.mysql 环境"
+        return nil, nil, "无法创建 luasql.mysql 环境"--返回错误信息
     end
 
-    local conn, err = env:connect(
+    local conn, err = env:connect(--连接MySQL数据库       
         config.database,
         config.user,
         config.password,
